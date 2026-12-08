@@ -1,4 +1,7 @@
 
+import json
+import re
+
 from ollama import chat
 from database import SessionLocal, Task, Note
 
@@ -6,27 +9,23 @@ MODEL = "llama3.2:3b"
 
 SYSTEM_PROMPT = """
 Tumhara naam Chiku Verma hai.
-
 Tum ek friendly AI personal assistant ho.
 Hindi, Hinglish aur English mein jawab de sakte ho.
 
-Tumhare paas ye tools available hain:
-
-1. create_task: user ke liye task banana.
+Tumhare paas 4 tools hain:
+1. create_task: naya task save karna.
 2. list_tasks: saved tasks dikhana.
-3. create_note: title aur content ke saath note save karna.
+3. create_note: note save karna.
 4. list_notes: saved notes dikhana.
 
 Rules:
-- Jab user task banane ko kahe, create_task use karo.
-- Jab user tasks dekhne ko kahe, list_tasks use karo.
-- Jab user note save karne ko kahe, create_note use karo.
-- Jab user notes dekhne ko kahe, list_notes use karo.
+- Task banane par create_task tool use karo.
+- Note save karne par create_note tool use karo.
+- Tasks ya notes dikhane par relevant list tool use karo.
 - Tool ka result milne ke baad hi success batao.
-- Fake information ya fake success mat batana.
-- Delete ya destructive actions khud se mat karna.
-- Agar request unclear ho, pehle clarification maango.
-- Jawab simple aur clear rakho.
+- Raw JSON ko user ko reply mat karna.
+- Fake success mat batana.
+- Simple aur clear jawab do.
 """
 
 TOOLS = [
@@ -38,10 +37,7 @@ TOOLS = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "title": {
-                        "type": "string",
-                        "description": "Task title"
-                    }
+                    "title": {"type": "string"}
                 },
                 "required": ["title"]
             }
@@ -97,7 +93,6 @@ def create_task(title):
 
         return {
             "success": True,
-            "message": "Task saved successfully",
             "task_id": task.id,
             "title": task.title
         }
@@ -132,7 +127,6 @@ def create_note(title, content):
 
         return {
             "success": True,
-            "message": "Note saved successfully",
             "note_id": note.id,
             "title": note.title
         }
@@ -165,8 +159,48 @@ AVAILABLE_FUNCTIONS = {
 }
 
 
-def get_ai_response(message, history=None):
+def execute_tool(name, arguments):
+    if name not in AVAILABLE_FUNCTIONS:
+        return {"success": False, "error": "Unknown tool"}
 
+    try:
+        result = AVAILABLE_FUNCTIONS[name](**arguments)
+        return result
+    except Exception as error:
+        return {
+            "success": False,
+            "error": str(error)
+        }
+
+
+def extract_json_tool(content):
+    if not content:
+        return None
+
+    # JSON ko normal text ya code fence se extract karo
+    match = re.search(r"\{.*\}", content, re.DOTALL)
+
+    if not match:
+        return None
+
+    try:
+        data = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return None
+
+    if not isinstance(data, dict):
+        return None
+
+    name = data.get("name")
+    arguments = data.get("parameters", data.get("arguments", {}))
+
+    if name in AVAILABLE_FUNCTIONS and isinstance(arguments, dict):
+        return name, arguments
+
+    return None
+
+
+def get_ai_response(message, history=None):
     messages = [
         {
             "role": "system",
@@ -188,29 +222,45 @@ def get_ai_response(message, history=None):
         tools=TOOLS
     )
 
-    messages.append(response.message)
+    # Maximum 3 tool-processing rounds
+    for _ in range(3):
 
-    # Execute requested tools
-    while response.message.tool_calls:
+        tool_calls = response.message.tool_calls or []
 
-        for tool in response.message.tool_calls:
+        if tool_calls:
+            messages.append(response.message)
 
-            function_name = tool.function.name
-            arguments = tool.function.arguments
+            for tool in tool_calls:
+                name = tool.function.name
+                arguments = tool.function.arguments or {}
 
-            if function_name not in AVAILABLE_FUNCTIONS:
-                result = {"error": "Unknown tool"}
-            else:
-                try:
-                    function = AVAILABLE_FUNCTIONS[function_name]
-                    result = function(**arguments)
-                except Exception as error:
-                    result = {"error": str(error)}
+                result = execute_tool(name, arguments)
+
+                messages.append({
+                    "role": "tool",
+                    "content": json.dumps(result, ensure_ascii=False)
+                })
+
+        else:
+            content = response.message.content or ""
+
+            json_tool = extract_json_tool(content)
+
+            if not json_tool:
+                return content
+
+            name, arguments = json_tool
+
+            result = execute_tool(name, arguments)
+
+            messages.append({
+                "role": "assistant",
+                "content": "Tool request received."
+            })
 
             messages.append({
                 "role": "tool",
-                "name": function_name,
-                "content": str(result)
+                "content": json.dumps(result, ensure_ascii=False)
             })
 
         response = chat(
@@ -219,6 +269,9 @@ def get_ai_response(message, history=None):
             tools=TOOLS
         )
 
-        messages.append(response.message)
+    final_content = response.message.content or ""
 
-    return response.message.content
+    if extract_json_tool(final_content):
+        return "Tool process complete nahi ho paya. Please dobara try karo."
+
+    return final_content
