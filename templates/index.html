@@ -1,0 +1,200 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chiku Verma AI Agent</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="app-container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">C</div>
+            <div>
+                <h2>Chiku Verma</h2>
+                <span>AI Agent 2.0</span>
+            </div>
+        </div>
+
+        <button class="new-chat-btn" onclick="newChat()">
+            + New Chat
+        </button>
+
+        <div class="menu-section">
+            <p class="menu-heading">WORKSPACE</p>
+
+            <button class="menu-btn active" onclick="showSection('chat', this)">
+                💬 Chat
+            </button>
+
+            <button class="menu-btn" onclick="showSection('tasks', this)">
+                ✓ Tasks
+            </button>
+
+            <button class="menu-btn" onclick="showSection('notes', this)">
+                📝 Notes
+            </button>
+
+            <button class="menu-btn" onclick="showSection('history', this)">
+                🕘 Chat History
+            </button>
+        </div>
+
+        <div class="sidebar-bottom">
+            <div class="status">
+                <span class="status-dot"></span>
+                AI Agent Online
+            </div>
+            <p>Powered by FastAPI + Ollama</p>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <h3 id="page-title">Chat</h3>
+            <span class="version-label">VERSION 2.0</span>
+        </header>
+
+
+        <!-- CHAT SECTION -->
+        <section id="chat-section" class="content-section active">
+
+            <div class="welcome-area" id="welcome-area">
+                <div class="welcome-icon">C</div>
+
+                <h1>Namaste! Main Chiku Verma hoon.</h1>
+
+                <p>
+                    Your personal AI assistant.
+                    Ask me anything about Python, technology,
+                    Haryana, tasks and notes.
+                </p>
+
+                <div class="suggestions">
+                    <button onclick="sendSuggestion('Tell me about Python')">
+                        🐍 Learn Python
+                    </button>
+
+                    <button onclick="sendSuggestion('Tell me about Haryana')">
+                        🌾 Explore Haryana
+                    </button>
+
+                    <button onclick="sendSuggestion('What can you do?')">
+                        ✨ What can you do?
+                    </button>
+                </div>
+            </div>
+
+            <div id="chat-messages" class="chat-messages"></div>
+
+            <div class="chat-input-area">
+                <form id="chat-form">
+                    <textarea
+                        id="message-input"
+                        placeholder="Message Chiku Verma..."
+                        rows="1"
+                        required
+                    ></textarea>
+
+                    <button type="submit" id="send-btn">
+                        ➤
+                    </button>
+                </form>
+
+                <p class="input-footer">
+                    Chiku Verma AI can make mistakes. Verify important information.
+                </p>
+            </div>
+
+        </section>
+
+
+        <!-- TASKS SECTION -->
+        <section id="tasks-section" class="content-section">
+
+            <div class="section-header">
+                <div>
+                    <h1>My Tasks</h1>
+                    <p>Manage your daily tasks.</p>
+                </div>
+            </div>
+
+            <form id="task-form" class="add-form">
+                <input
+                    type="text"
+                    id="task-title"
+                    placeholder="Enter a new task..."
+                    required
+                >
+                <button type="submit">Add Task</button>
+            </form>
+
+            <div id="task-list" class="data-list"></div>
+
+        </section>
+
+
+        <!-- NOTES SECTION -->
+        <section id="notes-section" class="content-section">
+
+            <div class="section-header">
+                <div>
+                    <h1>My Notes</h1>
+                    <p>Save your important ideas and notes.</p>
+                </div>
+            </div>
+
+            <form id="note-form" class="add-form note-form">
+                <input
+                    type="text"
+                    id="note-title"
+                    placeholder="Note title..."
+                    required
+                >
+
+                <textarea
+                    id="note-content"
+                    placeholder="Write your note..."
+                    required
+                ></textarea>
+
+                <button type="submit">Save Note</button>
+            </form>
+
+            <div id="note-list" class="data-list"></div>
+
+        </section>
+
+
+        <!-- HISTORY SECTION -->
+        <section id="history-section" class="content-section">
+
+            <div class="section-header">
+                <div>
+                    <h1>Chat History</h1>
+                    <p>Your saved conversations.</p>
+                </div>
+            </div>
+
+            <div id="history-list" class="data-list"></div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script src="/static/script.js"></script>
+
+</body>
+</html>

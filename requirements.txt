@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+ollama
+sqlalchemy
+pydantic
+pytest
+httpx
+python-multipart
