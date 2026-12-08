@@ -1,3 +1,7 @@
+
+from pathlib import Path
+from datetime import datetime
+
 from sqlalchemy import (
     create_engine,
     Column,
@@ -8,9 +12,14 @@ from sqlalchemy import (
     DateTime
 )
 from sqlalchemy.orm import declarative_base, sessionmaker
-from datetime import datetime
 
-DATABASE_URL = "sqlite:///./database/chiku.db"
+
+# Create database folder automatically
+BASE_DIR = Path(__file__).resolve().parent
+DATABASE_DIR = BASE_DIR / "database"
+DATABASE_DIR.mkdir(parents=True, exist_ok=True)
+
+DATABASE_URL = f"sqlite:///{DATABASE_DIR / 'chiku.db'}"
 
 engine = create_engine(
     DATABASE_URL,
@@ -56,9 +65,11 @@ class ChatMessage(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
+# DATABASE SESSION
 def get_db():
     db = SessionLocal()
     try:
         yield db
     finally:
         db.close()
+
